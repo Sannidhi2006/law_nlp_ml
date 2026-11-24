@@ -2,6 +2,20 @@
 
 A local Python application for historical Indian Penal Code (IPC) label suggestions, passage retrieval, extractive summaries, and regex reference extraction. FastAPI serves the analysis; Streamlit provides the interface. The application and original baselines use CPU. A separate optional CUDA experiment fine-tunes DistilBERT. No Ollama, external LLM API, or generative model is used.
 
+## Automatic setup on another Windows PC
+
+Copy just **`RUN_ON_NEW_PC.txt`** to a 64-bit Windows 10/11 PC. Rename it to **`RUN_ON_NEW_PC.bat`** (enable File Explorer's **View > Show > File name extensions** to see the real extension), then double-click it. The file contains a snapshot of the application source, so the other PC does not need Git, this repository, or an existing Python installation.
+
+On its first run, the launcher finds 64-bit Python 3.12 or downloads the signed [Python 3.12.10 installer](https://www.python.org/downloads/release/python-31210/) from python.org and installs it for the current user. It creates an isolated environment, installs the application's required packages from the compatible ranges in `pyproject.toml`, downloads and verifies the five official LeSICiN data files (~511 MB), prepares the database, trains the CPU baseline, builds the search index, and opens the app after both servers pass their health checks. Python and package downloads are additional to the dataset size. Allow several GB of free disk space and enough time for data preparation/training; the exact time depends on the PC and connection. A GPU is not required.
+
+The launcher stores its installation, data, models, and logs under `%LOCALAPPDATA%\LegalCaseIntelligence\releases\<source-version>`. Run the same file again to reuse completed setup steps and start the app. Completed data files are verified and reused after an interrupted setup; a partially downloaded individual file restarts. Later launches with completed setup work offline. It uses available local ports near 8000 and 8501 and prints the actual browser URL. Keep the launcher window open while using the app; press **Ctrl+C** there to stop its servers. Optional GPU experiments, report generation, and final held-out evaluation are separate from this app setup.
+
+`RUN_ON_NEW_PC.txt` embeds the source rather than downloading it from GitHub. Rebuild the transferable file after changing the application or installer:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\build_windows_launcher.py
+```
+
 ## Quick start — Windows PowerShell
 
 Python 3.12 is the tested interpreter. Run these commands from this project directory:
