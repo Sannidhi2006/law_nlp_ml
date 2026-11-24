@@ -1,0 +1,16 @@
+{
+  "model_version": "ipc-sgd-epochs-4742470167d0",
+  "epochs": 19,
+  "best_epoch": 14,
+  "source": "artifacts\\experiments\\ipc-sgd-epochs-4742470167d0\\epoch_history.json",
+  "files": [
+    "artifacts\\experiments\\ipc-sgd-epochs-4742470167d0\\figures\\epoch_overview.png",
+    "artifacts\\experiments\\ipc-sgd-epochs-4742470167d0\\figures\\epoch_overview.svg",
+    "artifacts\\experiments\\ipc-sgd-epochs-4742470167d0\\figures\\loss_vs_epoch.png",
+    "artifacts\\experiments\\ipc-sgd-epochs-4742470167d0\\figures\\loss_vs_epoch.svg",
+    "artifacts\\experiments\\ipc-sgd-epochs-4742470167d0\\figures\\f1_vs_epoch.png",
+    "artifacts\\experiments\\ipc-sgd-epochs-4742470167d0\\figures\\f1_vs_epoch.svg",
+    "artifacts\\experiments\\ipc-sgd-epochs-4742470167d0\\figures\\subset_accuracy_vs_epoch.png",
+    "artifacts\\experiments\\ipc-sgd-epochs-4742470167d0\\figures\\subset_accuracy_vs_epoch.svg"
+  ]
+}
