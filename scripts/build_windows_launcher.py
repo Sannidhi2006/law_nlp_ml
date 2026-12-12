@@ -12,7 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def build():
     files = [
-        ROOT / name for name in ("pyproject.toml", "README.md", "requirements.lock.txt", "streamlit_app.py")
+        ROOT / name
+        for name in (
+            "pyproject.toml",
+            "README.md",
+            "RESEARCH_EVALUATION.md",
+            "requirements.lock.txt",
+            "streamlit_app.py",
+        )
     ]
     files.extend(sorted((ROOT / "src" / "legal_intelligence").rglob("*.py")))
     stream = io.BytesIO()

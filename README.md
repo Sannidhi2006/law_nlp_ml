@@ -1,5 +1,11 @@
 # AI-Based Legal Case Intelligence
 
+Research upgrade: open **Quality & evaluation** in the CaseScope website for the
+classifier comparison, 100-case summary benchmark, ablations, BERTScore, controlled
+OCR/extraction/change checks and independent annotation worksheets. Reproducible
+commands, protocols and remaining human-review requirements are documented in
+[RESEARCH_EVALUATION.md](RESEARCH_EVALUATION.md).
+
 A local Python application for historical Indian Penal Code (IPC) label suggestions, passage retrieval, extractive summaries, and regex reference extraction. FastAPI serves the analysis; Streamlit provides the interface. The application and original baselines use CPU. A separate optional CUDA experiment fine-tunes DistilBERT. No Ollama, external LLM API, or generative model is used.
 
 ## Automatic setup on another Windows PC
@@ -88,13 +94,15 @@ Attribution: **Shounak Paul, Pawan Goyal, Saptarshi Ghosh**, “LeSICiN: A Heter
 
 ## Features and limits
 
+- **Saved judgments:** selecting a PDF in Streamlit saves it immediately, before analysis. Choose **Judgment PDF > Saved judgments** to analyze or download it later, including after an app restart. Original PDFs and a small library catalog are stored under `data/uploaded_judgments/` (or the configured `LEGAL_DATA_DIR`). Identical PDFs share one saved copy; different files with the same name are kept separately. Invalid, password-protected, oversized, and over-page-limit PDFs are rejected. Scanned PDFs can be saved but still need OCR before analysis. Saved uploads are separate from the training dataset and retrieval index.
 - **Section prediction:** scikit-learn `Pipeline(FunctionTransformer → TfidfVectorizer → OneVsRestClassifier(LogisticRegression))`. Scores are uncalibrated. Only labels listed by `/model-info` are supported. No threshold crossing produces `insufficient_evidence`; separate below-threshold suggestions are explicitly marked.
 - **Input features:** LeSICiN is described as facts/evidence data, but direct inspection found outcome and procedural language. A conservative rule selects up to 40 narrative sentences / 12,000 characters, skips procedural sentences, and stops before the first detected outcome. Documents with fewer than 80 selected characters are excluded from training/evaluation. The same selection rule is applied to user input before prediction. This is not trained rhetorical-role classification or a guarantee of perfectly isolated facts. Original excerpts and selected sentence numbers are retained.
 - **Reference masking:** provisions (including lists and subsections) are masked for training and prediction. Negation, other numbers, dates, and paragraph boundaries are retained. Audit reports count explicit references before and after masking and reject recognized outcome markers remaining in selected features. Unrecognized or obliquely expressed labels and outcomes remain a limitation; do not interpret results as verified outcome-free legal reasoning.
 - **Retrieval:** a separate sparse TF-IDF index ranks original dataset passages by cosine similarity, returning one supporting passage per case with file, line, dataset sentence range, and excerpt character offsets. LeSICiN sentence lists have no original PDF pages or paragraph numbers: these remain null. Input PDFs do have page mappings. Judgment completeness and original links are not inferred. No labelled retrieval evaluation exists, so no retrieval accuracy is reported.
-- **Summary:** deterministic TF-IDF centroid sentence ranking with redundancy reduction. Output sentences are copied verbatim from the analyzed source text, returned in source order, with locations. It does not label facts, reasoning, or decision. Analysis ranks at most the first 1,200 source sentences to bound memory; original source passages are included in the response. PDF text is normalized before analysis, so PDF offsets refer to extracted page text, not binary file offsets.
+- **Summary:** complete source excerpts are ranked with TF-IDF, redundancy reduction, quality filters, and coverage of the judgment's conclusion. The interface groups excerpts into background/evidence, the court's assessment, and decision/directions using text rules; these are heuristic groups, not a trained rhetorical-role model. At most 1,200 candidates are sampled across the full judgment, retaining its ending. The flat summary stays in source order and retains verbatim text and source offsets. PDF block extraction joins wrapped lines instead of treating every line as a paragraph. Offsets refer to normalized extracted page text. Older summary benchmark scores do not evaluate this revised algorithm.
+- **IPC explanations:** explicitly attributed IPC references are grouped by section with mention counts, pages, and source evidence. CrPC, Evidence Act, BNS, and unlabelled section numbers are not silently assigned to IPC. Multi-section and read-with references are supported. Model suggestions are shown separately, with positive coefficient × TF-IDF words and matching narrative excerpts. These text features explain a model score, not legal applicability; referenced cases and quoted provisions can also produce mentions.
 - **Extraction:** regex provision, limited citation, and date-like mention extraction. Explicit `Case title:`, `Court:` / `IN THE … COURT …`, and `Date of Judgment:` headings can supply case details with matched-text evidence. Unlabelled dates are not assigned judgment/event roles. This is not trained NER. A `LegalNERAdapter` protocol is reserved for future separately trained models.
-- **PDFs:** PyMuPDF extraction with page mappings, configurable repeated-margin removal, byte/page/text limits, invalid/encrypted file errors, and explicit `ocr_required` errors for insufficient text. OCR is not bundled. Mixed scanned/searchable PDFs warn about pages with little text.
+- **PDFs:** PyMuPDF extraction with page mappings, configurable repeated-margin removal, byte/page/text limits, invalid/encrypted file errors, and explicit `ocr_required` errors for insufficient text. Local English OCR is available when the Tesseract language data is installed (`python scripts/setup_ocr.py`); by default, at most 20 OCR page attempts are made per document. Mixed scanned/searchable PDFs warn about pages with little text.
 - **Categories:** civil/criminal/category classification is disabled. `train_category_classifier` is an explicit extension interface that refuses training until a verified labelled adapter exists.
 
 ## Splits, leakage, and evaluation
@@ -289,3 +297,52 @@ Each experiment contains:
 An exclusive `test_evaluation.started.json` marker prevents concurrent or repeated test evaluation. If evaluation fails after starting, retain the partial run for diagnosis; the command refuses an automatic rerun of that experiment. Model artifacts are trusted operator-controlled local files and must never be supplied through user uploads.
 
 Epoch metrics are experiment measurements, not reconstructed baseline history. Class imbalance means an aggregate loss can improve while individual rare labels remain weak. Validation is reused for checkpoint and threshold selection; these are validation estimates, not an independent evaluation set. No calibration or improvement over the existing baseline is assumed. Actual run results and graph links are recorded in `EPOCH_RESULTS.md` after execution.
+
+
+## Source-linked case intelligence upgrade (December 2026)
+
+Analysis responses now include `case_brief`, `statute_context`, and `retrieval_context`.
+The brief provides document statements, date mentions, INR amounts, explicitly labelled
+party roles, evidence mentions and review questions, all linked to original source spans.
+These are rule-based extractions, not verified findings or generated legal conclusions.
+
+`POST /document-question` accepts `question`, `passages` and optional `top_k`; it returns
+ranked original excerpts and abstains when no supporting vocabulary is found.
+
+Retrieval retains cosine similarity separately from the lexical reranking score, groups
+results by case, and returns matched terms plus additional matching passages. Capped index
+builds now sample across cases instead of stopping at a prefix of the corpus; check
+`available_cases`, `cases`, `available_passages`, `passages` and `truncated` for coverage.
+The model and thresholds are unchanged. Run `python -m pytest tests/test_brief.py -q`
+for the new extraction, provenance, question and coverage regression checks.
+
+
+## Case versions, review and evaluation
+
+The connected frontend now includes **Review & history** and **Quality & evaluation**.
+Create a local case workspace, analyze a document and save its extracted passages as a
+version. Saving another version compares up to the brief's 80 displayed statements.
+Possible wording, amount, date and negation changes retain both sources. Unmatched
+statements are additions or missing text, not proven contradictions. Review statuses
+are confirmed, dismissed or unresolved. Decisions are append-only in
+`data/case_reviews.sqlite3`; original versions remain unchanged. Reviewer names are
+self-declared, rather than authenticated professional identities.
+
+`GET /evaluation` publishes the existing held-out report for the connected model
+version. It does not rerun the test split or tune from its results. Saved search pools
+are graded 0/1/2 through `/evaluation/queries` and its grades endpoint. Precision@5,
+pooled nDCG@5 and reciprocal rank@5 include only fully graded top-five pools. Recall
+requires exhaustive relevance labels and is unavailable. Prepared queries contain no
+automatically assigned human grades.
+
+`POST /sources/{case_id}` stores checked title/court/date/citation/HTTPS source-link
+details with reviewer notes. New searches apply those fields with per-field provenance;
+the app does not invent missing metadata or infer a verified source URL from a case ID.
+
+English OCR uses the installed PyMuPDF Tesseract engine with local language data in
+`artifacts/ocr/tessdata/eng.traineddata`. The setup script verifies the downloaded Git
+blob and records SHA-256 provenance. `LEGAL_OCR_ENABLED`, `LEGAL_OCR_MAX_PAGES`,
+`LEGAL_OCR_DPI` and `LEGAL_TESSDATA_DIR` configure it. OCR-derived source passages are
+marked `ocr_tesseract_eng`; offsets refer to normalized OCR text, not image coordinates.
+Check recognized names, amounts and dates against the original image. Other languages,
+handwriting and all-page coverage are not assumed.

@@ -17,9 +17,23 @@ class Settings:
         default_factory=lambda: os.getenv("LEGAL_REMOVE_PDF_MARGINS", "true").lower() == "true"
     )
 
+    ocr_enabled: bool = field(
+        default_factory=lambda: os.getenv("LEGAL_OCR_ENABLED", "true").lower() == "true"
+    )
+    ocr_max_pages: int = field(default_factory=lambda: int(os.getenv("LEGAL_OCR_MAX_PAGES", "20")))
+    ocr_dpi: int = field(default_factory=lambda: int(os.getenv("LEGAL_OCR_DPI", "180")))
+
+    @property
+    def ocr_tessdata_dir(self):
+        return Path(os.getenv("LEGAL_TESSDATA_DIR", str(self.artifact_dir / "ocr" / "tessdata")))
+
     @property
     def db_path(self):
         return self.data_dir / "cases.sqlite3"
+
+    @property
+    def judgment_dir(self):
+        return self.data_dir / "uploaded_judgments"
 
     @property
     def model_path(self):

@@ -41,7 +41,15 @@ def package_versions():
 
 
 def predict_scores(pipeline, texts, labels):
-    values = np.asarray(pipeline.predict_proba(texts))
+    if hasattr(pipeline, "predict_proba"):
+        values = np.asarray(pipeline.predict_proba(texts))
+    else:
+        from scipy.special import expit
+
+        # A monotonic display transform of SVM margins, not calibrated probabilities.
+        values = np.asarray(expit(pipeline.decision_function(texts)))
+    if values.ndim == 1:
+        values = values[:, None]
     if len(labels) == 1 and values.shape[1] == 2:
         values = values[:, 1:2]
     if values.shape != (len(texts), len(labels)):

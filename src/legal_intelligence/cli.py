@@ -31,6 +31,35 @@ def main(argv=None):
         help="Also compare char ngrams on validation (higher resource cost)",
     )
     commands.add_parser("evaluate", help="One final held-out test evaluation per model version")
+    for command in ("compare-models", "evaluate-comparison"):
+        comparison = commands.add_parser(
+            command, help="Compare frozen CPU baselines with validation-only selection"
+        )
+        comparison.add_argument("directory", type=Path)
+    summary = commands.add_parser(
+        "benchmark-summary", help="Score the current summarizer, baselines and ablations on IN-Abs"
+    )
+    summary.add_argument("archive", type=Path)
+    summary.add_argument("directory", type=Path)
+    controlled = commands.add_parser(
+        "benchmark-controlled", help="Measure constructed extraction/change fixtures and controlled OCR"
+    )
+    controlled.add_argument("directory", type=Path)
+    annotations = commands.add_parser(
+        "evaluate-annotations", help="Score independently annotated entities, changes or OCR text"
+    )
+    annotations.add_argument("task", choices=["entities", "changes", "ocr"])
+    annotations.add_argument("source", type=Path)
+    annotations.add_argument("output", type=Path)
+    pool = commands.add_parser(
+        "prepare-retrieval-review", help="Prepare a pooled cosine/reranker human review worksheet"
+    )
+    pool.add_argument("directory", type=Path)
+    score_pool = commands.add_parser(
+        "evaluate-retrieval-review", help="Calculate metrics only from completed human grades"
+    )
+    score_pool.add_argument("directory", type=Path)
+    score_pool.add_argument("grades", type=Path)
     epoch = commands.add_parser("train-epochs", help="Separate CPU SGD experiment with real per-epoch logs")
     epoch.add_argument("--epochs", type=int, default=20)
     epoch.add_argument("--patience", type=int, default=5)
@@ -94,6 +123,47 @@ def main(argv=None):
                 "exclusions": result["exclusion_reasons"],
                 "cross_split_pairs": result["leakage"]["cross_split_pairs"],
                 "report": str(reports / "dataset.json"),
+            }
+        elif args.command == "benchmark-controlled":
+            from legal_intelligence.research_regression import run_regression
+
+            report = run_regression(settings, args.directory)
+            result = {"directory": str(args.directory), "scope": report["scope"]}
+        elif args.command == "evaluate-annotations":
+            from legal_intelligence.research_annotations import evaluate_annotations
+
+            result = evaluate_annotations(args.source, args.task, args.output)
+        elif args.command == "prepare-retrieval-review":
+            from legal_intelligence.retrieval_benchmark import prepare_pool
+
+            report = prepare_pool(settings, args.directory)
+            result = {
+                "directory": str(args.directory),
+                "queries": report["queries"],
+                "status": report["status"],
+            }
+        elif args.command == "evaluate-retrieval-review":
+            from legal_intelligence.artifacts import write_json
+            from legal_intelligence.retrieval_benchmark import score_pool
+
+            result = score_pool(args.directory, args.grades)
+            write_json(args.directory / "results.json", result)
+        elif args.command == "benchmark-summary":
+            from legal_intelligence.summary_benchmark import evaluate_summaries
+
+            report = evaluate_summaries(args.archive, args.directory)
+            result = {"directory": str(args.directory), "dataset": report["dataset"]}
+        elif args.command in ("compare-models", "evaluate-comparison"):
+            from legal_intelligence.model_comparison import evaluate_models, select_models
+
+            report = (
+                select_models(settings, args.directory)
+                if args.command == "compare-models"
+                else evaluate_models(settings, args.directory)
+            )
+            result = {
+                "directory": str(args.directory),
+                "winner": report.get("winner", report.get("winner_selected_before_test")),
             }
         elif args.command == "train":
             from legal_intelligence.training import TrainConfig, train
