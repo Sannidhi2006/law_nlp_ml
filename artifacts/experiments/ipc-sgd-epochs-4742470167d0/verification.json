@@ -1,0 +1,15 @@
+{
+  "model_version": "ipc-sgd-epochs-4742470167d0",
+  "verified_at": "2026-11-24T17:13:35.914900+05:30",
+  "epochs": 19,
+  "training_cases_per_epoch": 35192,
+  "every_epoch_is_a_full_pass": true,
+  "distinct_seeded_shuffle_orders": true,
+  "csv_matches_json": true,
+  "best_epoch": 14,
+  "model_weights_equal_best_checkpoint": true,
+  "frozen_feature_and_label_signatures_match": true,
+  "classifier_example_updates": 492688,
+  "single_final_evaluation_recorded": true,
+  "baseline_unchanged": true
+}
